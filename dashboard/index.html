@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Token Radar</h1>
+    <p class="tag">Every protocol still waiting on its token, ranked by what that token could be worth.</p>
+  </div>
+  <div class="meta">
+    <p>Snapshot <b id="as-of">—</b> · DefiLlama protocols endpoint, frozen once</p>
+    <p class="muted">Implied value is this radar's own claim, never a prediction that a token is issued, or when.</p>
+  </div>
+</header>
+
+<section class="model" aria-label="How the value is scored">
+  <h2>How the value is scored</h2>
+  <p><b>Implied value = TVL × benchmark multiple × growth × maturity.</b></p>
+  <ol>
+    <li><b>Benchmark multiple</b> — the median market-cap-to-TVL ratio of the live-token protocols in the same category, taken from this snapshot. A category with fewer than three live peers uses the global median instead. The market prices each kind of protocol; the model listens.</li>
+    <li><b>Growth</b> — the protocol's TVL change over seven days, clamped to −50%…+100%, weighted 0.6. Momentum lifts the value; a slide cuts it.</li>
+    <li><b>Maturity</b> — 0.55 plus up to 0.45 for up to four years listed with no token. A long record with no token is a stronger launch candidate than a new one.</li>
+  </ol>
+  <p class="muted">No protocol name is special-cased: the same formula scores every row, and the multiples are recomputed from the snapshot itself.</p>
+</section>
+
+<section class="stats" id="stats" aria-label="Board statistics"></section>
+
+<section class="controls" aria-label="Board controls">
+  <label>Search <input id="q" type="search" placeholder="Protocol name or slug" autocomplete="off"></label>
+  <label>Category <select id="category"></select></label>
+  <label>Chain <select id="chain"></select></label>
+  <label>Min TVL <select id="min-tvl">
+    <option value="0">Any</option>
+    <option value="50000000">$50M</option>
+    <option value="100000000">$100M</option>
+    <option value="1000000000">$1B</option>
+  </select></label>
+  <label>Sort by <select id="sort">
+    <option value="implied">Implied value</option>
+    <option value="tvl">TVL</option>
+    <option value="growth">7-day growth</option>
+    <option value="age">Age</option>
+    <option value="name">Name</option>
+  </select></label>
+  <div class="tabs" role="tablist">
+    <button id="tab-pre" type="button" role="tab" aria-selected="true">Pre-token board</button>
+    <button id="tab-live" type="button" role="tab" aria-selected="false">Live token — set aside</button>
+  </div>
+</section>
+
+<section id="detail" class="detail" hidden aria-label="Protocol detail"></section>
+
+<main id="board" aria-label="Ranked board"></main>
+
+<section class="bench" aria-label="Benchmark multiples">
+  <h2>Benchmark multiples, from the snapshot's live protocols</h2>
+  <p class="muted">Median market cap ÷ TVL per category. Thin categories fall back to the global median.</p>
+  <div id="bench-table"></div>
+</section>
+
+<footer class="foot">
+  <p><b>What this radar does not do.</b> It does not predict whether or when any protocol issues a token, and it does not track airdrops. A protocol on this board may still have a token its DefiLlama record does not carry. Farm steps are a starting plan, not advice: check the protocol's own pages before you move funds, never pay anyone to claim, and never connect a wallet to a link from a message.</p>
+  <p class="muted">Data: DefiLlama public protocols endpoint, snapshot <span id="as-of-2">—</span>. Model radar-2. Built for the make.fun token launch radar bounty.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
