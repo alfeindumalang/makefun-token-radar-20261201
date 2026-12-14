@@ -19,8 +19,11 @@
 //   maturity   = 0.55 + 0.45 * min(age_days, 1460) / 1460   (age unknown: 365 days)
 //   implied    = max(1, round(tvl_usd * multiple * growthMult * maturity))
 //
-// No protocol name is ever special-cased: the same function scores every row, and the benchmark
-// multiples are recomputed from whatever snapshot the program reads, so the model follows the data.
+// No protocol name is ever special-cased in the scoring: the same function scores every row, and the
+// benchmark multiples are recomputed from whatever snapshot the program reads, so the model follows
+// the data. The one hand-written part is the farm plans for the board's top rows (see
+// CURATED_FARM_PLANS), researched against each protocol's own programme; the value model never
+// reads them.
 
 /** The snapshot's protocol entry: exactly the ten fields the sealed input carries. */
 export interface SnapshotProtocol {
@@ -594,10 +597,392 @@ function secondActionFor(p: SnapshotProtocol, capital: number, chain: string): s
 }
 
 /**
- * A protocol's farm plan: seven steps, each an action with a cost and a time. The plan is derived
- * from the protocol's own record (category, chains, TVL, age), never from a hand-written list of names.
+ * Hand-researched farm plans for the board's top rows (checked against each protocol's own
+ * docs and announcements, 14 Dec 2026). Where a protocol runs no points programme, the plan
+ * says so and farms the real product instead — yield, partner incentives, or staking — rather
+ * than inventing points. Every other row keeps the category-derived plan below.
+ */
+const CURATED_FARM_PLANS: Record<string, FarmStep[]> = {
+  'steakhouse-financial': [
+    {
+      text: 'Steakhouse runs no points programme and has announced no token, so farm the yield and partner incentives, not points. Use a fresh wallet and keep its seed phrase offline.',
+      cost: 'under $1 of gas on Base',
+      time: '5 minutes',
+    },
+    {
+      text: 'Deposit $250 of USDC into the Steakhouse Prime USDC V2 vault on Morpho (Base), which lends only against blue-chip collateral (cbBTC, cbETH, WETH, wstETH) at about 4.2% net APY.',
+      cost: '$250 of capital and under $0.05 of gas',
+      time: '10 minutes to set up',
+    },
+    {
+      text: 'For the partner incentive, deposit a second $100 of USDC into Steakhouse USDC on X Layer through OKX Wallet DeFi Earn, where OKX funds $50,000 of depositor incentives for the first month from 24 Nov 2026.',
+      cost: '$100 of capital and under $0.05 of gas; OKX Wallet needs its own KYC',
+      time: '15 minutes',
+    },
+    {
+      text: 'Check the vault APY and utilisation weekly; the Prime vault targets about 90% utilisation, so roughly a tenth stays withdrawable instantly.',
+      cost: 'nothing to check',
+      time: '5 minutes a week',
+    },
+    {
+      text: 'Hold 4 to 12 weeks so the yield and the X Layer incentive window are both captured; there is no snapshot to qualify for.',
+      cost: 'the $350 stays in the vaults',
+      time: '4 to 12 weeks',
+    },
+    {
+      text: 'Withdraw from Morpho directly when you exit; never pay anyone to claim, and ignore any site promising a Steakhouse airdrop.',
+      cost: 'under $0.05 of gas',
+      time: '10 minutes',
+    },
+    {
+      text: 'Log the wallet, vaults, dates and APY in a farm log, and unwind in reverse order when you exit.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+  'sentora-curator': [
+    {
+      text: 'Sentora has no token and has announced no points or airdrop; the farmable return is issuer rewards inside its Morpho vaults. Use a fresh wallet and keep its seed phrase offline.',
+      cost: 'under $1 of gas on Ethereum',
+      time: '5 minutes',
+    },
+    {
+      text: 'Swap $250 into PYUSD and deposit it into the Paypal USD Main vault Sentora curates on Morpho (Ethereum), about 5.4% net APY including roughly 3.5% of PayPal rewards.',
+      cost: '$250 of capital, the PYUSD swap spread, and about $0.05 of gas',
+      time: '15 minutes to set up',
+    },
+    {
+      text: 'Add $250 of RLUSD to the Sentora RLUSD Main vault on Morpho (Ethereum), about 5.8% net APY including roughly 4.2% of Ripple rewards, or supply RLUSD to the Aave V4 Sentora Hub instead.',
+      cost: '$250 of capital, a wider RLUSD spread than USDC, and about $0.05 of gas',
+      time: '15 minutes',
+    },
+    {
+      text: 'Check the rewards share of the APY weekly; PayPal and Ripple fund it and can stop it at any time, which drops the vault back to lending yield alone.',
+      cost: 'nothing to check',
+      time: '5 minutes a week',
+    },
+    {
+      text: 'Hold at least 4 to 8 weeks so the reward APY covers the PYUSD and RLUSD entry and exit spreads.',
+      cost: 'the $500 stays in the vaults',
+      time: '4 to 8 weeks',
+    },
+    {
+      text: 'Withdraw from Morpho or Aave directly and swap back to USDC; there is no Sentora claim page, so treat any airdrop claim site as a scam.',
+      cost: 'about $0.05 of gas plus the exit spread',
+      time: '10 minutes',
+    },
+    {
+      text: 'Log the wallet, vaults, spreads paid and dates in a farm log, and unwind in reverse order when you exit.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+  gauntlet: [
+    {
+      text: 'Gauntlet is a private risk-curation firm with no token and no points programme; farm its vault yield and partner campaigns. Use a fresh wallet and keep its seed phrase offline.',
+      cost: 'under $1 of gas on Base',
+      time: '5 minutes',
+    },
+    {
+      text: 'Deposit $250 of USDC into Gauntlet USDC Prime on Morpho (Base), about 4.2% net APY with a 0% performance fee; use this active Prime vault, not the old V1 vaults whose supply queues were paused in Nov 2026.',
+      cost: '$250 of capital and under $0.05 of gas',
+      time: '10 minutes to set up',
+    },
+    {
+      text: 'Add $100 of USDC to the Gauntlet vault in the Morpho campaign on X Layer, reported to carry $100,000 of supply incentives; verify the campaign on Morpho before depositing, as this figure is not yet confirmed by Gauntlet itself.',
+      cost: '$100 of capital and under $0.05 of gas',
+      time: '10 minutes',
+    },
+    {
+      text: 'Check the Prime vault APY and the X Layer campaign end date weekly.',
+      cost: 'nothing to check',
+      time: '5 minutes a week',
+    },
+    {
+      text: 'Hold 4 to 12 weeks to collect the yield and any campaign incentive; there is no snapshot or points balance to build.',
+      cost: 'the $350 stays in the vaults',
+      time: '4 to 12 weeks',
+    },
+    {
+      text: 'Withdraw from Morpho directly when you exit; Gauntlet has no claim page, so never pay to claim a Gauntlet airdrop.',
+      cost: 'under $0.05 of gas',
+      time: '10 minutes',
+    },
+    {
+      text: 'Log the wallet, vaults, dates and APY in a farm log, and unwind in reverse order when you exit.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+  veda: [
+    {
+      text: 'Veda ran a named Veda Points programme from Sep 2024, but no active points season is confirmed for Dec 2026 and Veda has never promised points convert to a token. Farm the vault exposure, not a guaranteed airdrop.',
+      cost: 'under $1 of gas',
+      time: '5 minutes to check the points dashboard',
+    },
+    {
+      text: 'Deposit $250 of USDC into ether.fi Liquid USD (liquidUSD), a BoringVault built on Veda, at about 5.0% APY; qualifying BoringVault shares were exactly what earned Veda Points historically (3x in the Lombard and ether.fi campaigns).',
+      cost: '$250 of capital and about $0.10 of gas',
+      time: '15 minutes to set up',
+    },
+    {
+      text: 'Add $100 of LBTC to the Lombard DeFi Vault (LBTCv), the other flagship BoringVault, if you already hold BTC; it historically earned 3x Veda Points plus Lombard Lux.',
+      cost: '$100 of BTC capital and about $0.10 of gas',
+      time: '15 minutes',
+    },
+    {
+      text: 'Check the Veda points dashboard weekly for a new season announcement; points were restricted in some jurisdictions including the US, and ether.fi Liquid is unavailable in the US, Canada and the UK.',
+      cost: 'nothing to check',
+      time: '5 minutes a week',
+    },
+    {
+      text: 'Hold 8 to 12 weeks or longer; historical points scaled with balance and days held, and Liquid withdrawals can queue for up to about 3 days.',
+      cost: 'the $350 stays in the vaults',
+      time: '8 to 12 weeks',
+    },
+    {
+      text: 'Redeem through ether.fi or Lombard directly; Veda has announced no token or snapshot, so treat any VEDA claim site as a scam.',
+      cost: 'about $0.10 of gas, plus the withdrawal queue',
+      time: '10 minutes to request',
+    },
+    {
+      text: 'Log the wallet, vaults, share balances and dates in a farm log, and unwind in reverse order when you exit.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+  usdd: [
+    {
+      text: 'USDD already trades, so there is no pre-token airdrop to farm; the return is sUSDD yield plus JustLend supply-mining campaigns paid in USDD. Use only usdd.io and JustLend, never lookalike staking sites.',
+      cost: 'under $1 to set up a wallet',
+      time: '5 minutes',
+    },
+    {
+      text: 'On Tron, swap $250 of USDT to USDD 1:1 through the SUN.io PSM and supply USDD V2.0 on JustLend in Supply Mining Phase 25 (5 Dec 2026 to 2 Jan 2027), about 4.0% APY paid in USDD, distributed weekly.',
+      cost: '$250 of capital and $4 to $10 of Tron energy unless you stake or rent energy',
+      time: '20 minutes to set up',
+    },
+    {
+      text: 'Route the same JustLend supply through Binance Wallet (Earn, DeFi, JustLend USDD pool) to also join TRON DeFi Summer S4, a $500,000 USDD incentive pool running 3 Dec 2026 to 1 Feb 2027; Binance KYC and region rules apply.',
+      cost: 'no extra capital; Binance account required',
+      time: '10 minutes',
+    },
+    {
+      text: 'Alternatively hold USDD on Ethereum or BNB Chain and deposit $100 into sUSDD at usdd.io for about 4% APY with no lockup; sUSDD does not exist on Tron.',
+      cost: '$100 of capital and under $0.05 of gas',
+      time: '10 minutes',
+    },
+    {
+      text: 'Claim JustLend mining rewards weekly if you supplied on Tron, and hold through one full mining phase (4 weeks) or the full 60-day S4 window.',
+      cost: 'Tron energy per claim unless staked',
+      time: '5 minutes a week, 4 to 8 weeks total',
+    },
+    {
+      text: 'Withdraw from JustLend or redeem sUSDD at usdd.io when you exit; governance of the ecosystem is JST, which already trades.',
+      cost: 'Tron energy or under $0.05 of EVM gas',
+      time: '10 minutes',
+    },
+    {
+      text: 'Log the wallet, campaign phases, rewards claimed and dates in a farm log, and unwind in reverse order when you exit.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+  'bitfi-basis': [
+    {
+      text: 'BitFi runs an official BitFi Points Program, but its BFI token already launched on 20 Nov 2026 with a 4.5% TGE airdrop; farming now targets later ecosystem distributions (41.5% of supply), so size expectations accordingly.',
+      cost: 'under $1 to set up a wallet',
+      time: '5 minutes',
+    },
+    {
+      text: 'Mint at least 100 bfUSD with USDC or USDT at app.bitfi.one on Ethereum to complete the First Mint quest; bfUSD quests are the live ones, as the bfBTC quests ended 31 Dec 2025.',
+      cost: '$100 of capital and $2 to $15 of Ethereum gas',
+      time: '10 minutes to set up',
+    },
+    {
+      text: 'Stake 100 bfUSD into Horizon (hbfUSD) and 100 bfUSD into Pulsar (pbfUSD) for the two First Stake quests, then provide $100 of bfUSD liquidity on Curve for the LP quest.',
+      cost: '$300 more capital and $2 to $15 of gas per transaction',
+      time: '20 minutes',
+    },
+    {
+      text: 'Hold bfUSD, hbfUSD, pbfUSD or the Curve LP to earn HODL points every epoch (about daily snapshots); larger and longer balances earn more, and exact multipliers live on the Points page.',
+      cost: 'the $400 stays in position',
+      time: '5 minutes a week to check points',
+    },
+    {
+      text: 'Hold for weeks to months; points accrue daily and no date for the next distribution is announced.',
+      cost: 'no ongoing fee beyond gas',
+      time: '4 to 12 weeks or longer',
+    },
+    {
+      text: 'Check eligibility only on the official BitFi points page; no KYC is announced, and multi-wallet farming risks exclusion from ecosystem distributions.',
+      cost: 'no fee to check, and never pay to claim',
+      time: '10 minutes',
+    },
+    {
+      text: 'Log the wallet, quests completed, balances and dates in a farm log, and unwind in reverse order when you exit.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+  upshift: [
+    {
+      text: 'Upshift runs an official Upshift Points Program, Season 2 since 2 Jul 2025, with no token, snapshot or conversion announced; points can be changed or cancelled, so farm only capital you would vault anyway.',
+      cost: 'under $1 of gas on an L2',
+      time: '5 minutes',
+    },
+    {
+      text: 'Deposit $250 of USDC into a high-multiplier Upshift vault on Base or Arbitrum from the points page at app.upshift.finance; every vault deposit earns points, and a 5x bonus applies until total Upshift TVL reaches $750 million (about $572 million on 14 Dec 2026, so the window is closing).',
+      cost: '$250 of capital and under $1 of L2 gas',
+      time: '15 minutes to set up',
+    },
+    {
+      text: 'Prefer the vaults the points page marks with the highest multipliers (recently up to 10x to 12x on some USDC vaults) and re-check the multiplier before depositing, as they change.',
+      cost: 'no extra capital',
+      time: '5 minutes',
+    },
+    {
+      text: 'Points distribution decays over time, so earlier deposits earn more; check the points page weekly for new missions and multiplier changes.',
+      cost: 'nothing to check',
+      time: '5 minutes a week',
+    },
+    {
+      text: 'Hold 1 to 6 months; withdrawals are queued (request, wait a lag of a day or more, then claim), and instant redemption costs a fee and is limited by the vault buffer.',
+      cost: 'the $250 stays in the vault; per-vault management and redemption fees vary',
+      time: '1 to 6 months',
+    },
+    {
+      text: 'Sybil accounts are tracked and referral bonuses can be revoked, and the terms bar US residents; claim nothing except through the official app.',
+      cost: 'no fee to check, and never pay to claim',
+      time: '10 minutes',
+    },
+    {
+      text: 'Log the wallet, vault, multiplier at entry and dates in a farm log, and request redemption early when you exit.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+  'bittensor-dtao': [
+    {
+      text: 'Bittensor has no points programme and no airdrop: TAO already trades (about $148 on 14 Dec 2026) and dTAO is subnet staking, so this is a yield-and-price position, not a pre-token farm.',
+      cost: 'exchange fees to buy TAO',
+      time: '10 minutes',
+    },
+    {
+      text: 'Buy 0.5 to 1 TAO of native TAO and withdraw it over the Bittensor network to a Talisman or SubWallet address (SS58, starts with 5); do not use wrapped ERC-20 TAO.',
+      cost: '$74 to $148 of capital plus withdrawal fee',
+      time: '15 minutes to set up',
+    },
+    {
+      text: 'Research subnets on taostats (alpha price, emissions, pool depth), then stake to a validator in one subnet: your TAO swaps through the subnet pool into its alpha token and emissions are paid in alpha (41% to validators and stakers, validator take about 18% by default).',
+      cost: 'about 0.05% swap fee plus price impact; keep 0.01 TAO for network fees',
+      time: '15 minutes',
+    },
+    {
+      text: 'For lower risk, root-stake (subnet 0) instead: the position stays denominated in TAO rather than a single subnet alpha token.',
+      cost: 'same capital, minimal fees',
+      time: '5 minutes',
+    },
+    {
+      text: 'Rewards accrue roughly every 72 minutes and there is no lockup, but unstaking a large position moves the alpha price; illiquid alpha can fall 5% to 30% in a dump, which is the main risk.',
+      cost: 'the TAO stays staked',
+      time: 'check weekly, hold for months',
+    },
+    {
+      text: 'Unstake through the same wallet when you exit; no KYC applies to self-custody staking, and any site promising a Bittensor airdrop is a scam.',
+      cost: 'small network fee plus exit slippage',
+      time: '10 minutes',
+    },
+    {
+      text: 'Log the wallet, subnet, validator, alpha received and dates in a farm log.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+  'polymarket-international': [
+    {
+      text: 'Polymarket runs no points programme and its help centre states no airdrop or token generation event has been announced, despite executive comments in Oct 2025 that a token and airdrop will come; there is no date, snapshot or eligibility criteria.',
+      cost: 'nothing to check',
+      time: '5 minutes',
+    },
+    {
+      text: 'Check eligibility first: Indonesia blocked polymarket.com on 22 May 2026 as unlicensed online gambling, Polymarket close-only blocks about 40 other countries, and its terms ban VPNs to evade restrictions, so do not trade from a blocked jurisdiction.',
+      cost: 'nothing; skipping costs nothing',
+      time: '5 minutes',
+    },
+    {
+      text: 'Where eligible, the real rewards are paid in pUSD, not points: Liquidity Rewards for resting limit orders paid daily, and Holding Rewards of about 5% annualised in eligible markets.',
+      cost: '$50 to $500 of trading capital at risk',
+      time: '15 minutes to set up',
+    },
+    {
+      text: 'Maker orders pay no fee; taker fees run 0% to 2.5% at a 50 cent price by category, and maker rebates only start at $200,000 of 30-day maker volume, so small farmers should post limit orders, not chase rebates.',
+      cost: 'deposit minimum $2, no Polymarket deposit or withdrawal fee',
+      time: '10 minutes a day if providing liquidity',
+    },
+    {
+      text: 'Treat any position as a binary bet that can go to zero, not a farm: size it as entertainment money and never as qualifying activity for an unannounced token.',
+      cost: 'the full stake is at risk',
+      time: 'until each market settles',
+    },
+    {
+      text: 'Withdraw pUSD to your own wallet when done; Polymarket may request identity information, especially from high-volume traders, and users must be 18 or older.',
+      cost: 'Polygon gas only',
+      time: '10 minutes',
+    },
+    {
+      text: 'Log markets traded, rewards earned and dates in a farm log, and ignore every site selling POLY tokens or airdrop registration.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+  onre: [
+    {
+      text: 'OnRe runs an official OnRe Points Program (live since 11 Sep 2025, no end date), but its docs state points have no monetary value and give no entitlement to tokens; no token, airdrop or snapshot is announced, so farm it only if you want the reinsurance yield itself.',
+      cost: 'under $1 of Solana gas',
+      time: '5 minutes',
+    },
+    {
+      text: 'Check the excluded-jurisdictions list first (ONyc is not offered in about 100 countries including the US, UK and most of the EU), then mint ONyc with USDC at app.onre.finance Open Access, which has no minimum and no mint fee; ONyc NAV is about $1.17 at roughly 11% yield.',
+      cost: '$120 to $500 of capital and under $0.10 of gas',
+      time: '10 minutes to set up',
+    },
+    {
+      text: 'Points accrue at 1 point per ONyc per day times a venue multiplier on daily snapshots: holding is 1x, LP about 2x, and current campaign routes reach 10x for Kamino lending and 12x for Exponent YT-jrONyc; verify live multipliers in the app before deploying.',
+      cost: 'no extra capital beyond the ONyc',
+      time: '10 minutes',
+    },
+    {
+      text: 'Prefer Kamino lending over loop or leverage routes unless you understand liquidation risk, which stacks on top of reinsurance risk; holding at least 100 ONyc (about $118) also unlocks the 5% referral boost.',
+      cost: 'the capital stays deployed',
+      time: '5 minutes a week to check the leaderboard',
+    },
+    {
+      text: 'Hold weeks to months; points are never clawed back, but campaign multipliers rotate, so re-check the venue list monthly.',
+      cost: 'management and performance fees are already inside the NAV',
+      time: '4 to 12 weeks or longer',
+    },
+    {
+      text: 'Exit by redeeming through OnRe (fee at least 0.20%, verified wallet required) or selling on a Solana DEX at the spread; redemptions paused once in Oct 2026, so keep an exit buffer.',
+      cost: '0.20% or more redemption fee, or DEX spread',
+      time: '10 minutes',
+    },
+    {
+      text: 'Log the wallet, ONyc balance, venue multiplier and dates in a farm log, and unwind in reverse order when you exit.',
+      cost: 'nothing but the log',
+      time: '5 minutes',
+    },
+  ],
+};
+
+/**
+ * A protocol's farm plan: seven steps, each an action with a cost and a time. The board's top
+ * rows carry the hand-researched plans above; every other plan is derived from the protocol's
+ * own record (category, chains, TVL, age), never from a hand-written list of names.
  */
 export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
+  const curated = CURATED_FARM_PLANS[p.slug];
+  if (curated !== undefined) return curated;
   const chain = chainOf(p);
   const capital = capitalFor(p);
   const hold = holdDaysFor(age);
